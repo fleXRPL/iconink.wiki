@@ -37,13 +37,13 @@ struct SignatureView: View {
     @Binding var signatureImage: UIImage?
     @Binding var isPresented: Bool
     var onComplete: (UIImage) -> Void
-    
+
     var body: some View {
         VStack(spacing: 20) {
             Text("Please sign below")
                 .font(.headline)
                 .padding(.top)
-            
+
             SignatureCanvas(canvasView: $canvasView)
                 .frame(height: 200)
                 .background(Color(uiColor: .systemBackground))
@@ -53,7 +53,7 @@ struct SignatureView: View {
                         .stroke(Color.gray, lineWidth: 1)
                 )
                 .padding(.horizontal)
-            
+
             HStack(spacing: 40) {
                 Button(action: {
                     // Clear signature
@@ -63,7 +63,7 @@ struct SignatureView: View {
                         .frame(minWidth: 100)
                 }
                 .buttonStyle(.bordered)
-                
+
                 Button(action: {
                     // Save signature
                     if let drawing = renderSignature() {
@@ -85,42 +85,42 @@ struct SignatureView: View {
         .cornerRadius(12)
         .padding()
     }
-    
+
     private func renderSignature() -> UIImage? {
         // Check if the signature is valid (not empty)
         if canvasView.drawing.strokes.isEmpty {
             return nil
         }
-        
+
         // Render the signature as an image
         let bounds = canvasView.bounds
         let renderer = UIGraphicsImageRenderer(bounds: bounds)
-        
+
         let signatureImage = renderer.image { context in
             // Fill with clear background
             UIColor.clear.setFill()
             context.fill(bounds)
-            
+
             // Draw the signature
             canvasView.drawing.image(from: bounds, scale: UIScreen.main.scale).draw(in: bounds)
         }
-        
+
         return signatureImage
     }
 }
 
 struct SignatureCanvas: UIViewRepresentable {
     @Binding var canvasView: PKCanvasView
-    
+
     func makeUIView(context: Context) -> PKCanvasView {
         // Configure the canvas
         canvasView.tool = PKInkingTool(.pen, color: .black, width: 2)
         canvasView.backgroundColor = .clear
         canvasView.drawingPolicy = .anyInput
-        
+
         return canvasView
     }
-    
+
     func updateUIView(_ uiView: PKCanvasView, context: Context) {
         // Nothing to update
     }
@@ -133,34 +133,34 @@ The application includes validation to ensure signatures meet quality and comple
 
 ```swift
 struct SignatureValidator {
-    
+
     // Checks if a signature is valid based on various criteria
     func isValid(_ signature: UIImage) -> Bool {
         // 1. Check if signature exists
         guard let cgImage = signature.cgImage else {
             return false
         }
-        
+
         // 2. Check minimum pixel count (to prevent simple dots)
         let pixelCount = countPixels(in: cgImage)
         if pixelCount < 100 {
             return false
         }
-        
+
         // 3. Check for minimum dimensions
         if signature.size.width < 50 || signature.size.height < 20 {
             return false
         }
-        
+
         return true
     }
-    
+
     // Count non-transparent pixels to ensure signature has substance
     private func countPixels(in image: CGImage) -> Int {
         let width = image.width
         let height = image.height
         let bytesPerRow = width * 4
-        
+
         guard let context = CGContext(
             data: nil,
             width: width,
@@ -172,28 +172,28 @@ struct SignatureValidator {
         ) else {
             return 0
         }
-        
+
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        
+
         guard let data = context.data else {
             return 0
         }
-        
+
         let buffer = data.bindMemory(to: UInt8.self, capacity: width * height * 4)
-        
+
         var nonTransparentPixels = 0
-        
+
         for y in 0..<height {
             for x in 0..<width {
                 let pixelIndex = (y * bytesPerRow) + (x * 4)
                 let alpha = buffer[pixelIndex + 3]
-                
+
                 if alpha > 0 {
                     nonTransparentPixels += 1
                 }
             }
         }
-        
+
         return nonTransparentPixels
     }
 }
@@ -209,19 +209,19 @@ import UIKit
 
 class SignatureStorage {
     private let fileManager = FileManager.default
-    
+
     // Save a signature image to secure storage
     func saveSignature(_ signatureImage: UIImage, signatureId: UUID) -> URL? {
         guard let imageData = signatureImage.pngData() else {
             return nil
         }
-        
+
         let signaturesDirectory = getSignaturesDirectory()
         let signatureURL = signaturesDirectory.appendingPathComponent("\(signatureId.uuidString).png")
-        
+
         do {
             try imageData.write(to: signatureURL, options: .completeFileProtection)
-            
+
             // Create metadata for the signature
             let metadata: [String: Any] = [
                 "id": signatureId.uuidString,
@@ -231,41 +231,41 @@ class SignatureStorage {
                     "height": signatureImage.size.height
                 ]
             ]
-            
+
             // Save metadata
             let metadataURL = signaturesDirectory.appendingPathComponent("\(signatureId.uuidString)_meta.json")
             let metadataData = try JSONSerialization.data(withJSONObject: metadata, options: [.prettyPrinted])
             try metadataData.write(to: metadataURL, options: .completeFileProtection)
-            
+
             return signatureURL
         } catch {
             print("Error saving signature: \(error)")
             return nil
         }
     }
-    
+
     // Load a signature from storage
     func loadSignature(signatureId: UUID) -> UIImage? {
         let signaturesDirectory = getSignaturesDirectory()
         let signatureURL = signaturesDirectory.appendingPathComponent("\(signatureId.uuidString).png")
-        
+
         guard fileManager.fileExists(atPath: signatureURL.path),
               let imageData = try? Data(contentsOf: signatureURL),
               let signatureImage = UIImage(data: imageData) else {
             return nil
         }
-        
+
         return signatureImage
     }
-    
+
     // Delete a signature from storage
     func deleteSignature(signatureId: UUID) -> Bool {
         let signaturesDirectory = getSignaturesDirectory()
         let signatureURL = signaturesDirectory.appendingPathComponent("\(signatureId.uuidString).png")
         let metadataURL = signaturesDirectory.appendingPathComponent("\(signatureId.uuidString)_meta.json")
-        
+
         var success = true
-        
+
         if fileManager.fileExists(atPath: signatureURL.path) {
             do {
                 try fileManager.removeItem(at: signatureURL)
@@ -274,7 +274,7 @@ class SignatureStorage {
                 success = false
             }
         }
-        
+
         if fileManager.fileExists(atPath: metadataURL.path) {
             do {
                 try fileManager.removeItem(at: metadataURL)
@@ -283,21 +283,21 @@ class SignatureStorage {
                 success = false
             }
         }
-        
+
         return success
     }
-    
+
     // Get the signatures directory, creating it if necessary
     private func getSignaturesDirectory() -> URL {
         let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
         let signaturesDirectory = documentsDirectory.appendingPathComponent("signatures")
-        
+
         if !fileManager.fileExists(atPath: signaturesDirectory.path) {
-            try? fileManager.createDirectory(at: signaturesDirectory, 
-                                           withIntermediateDirectories: true, 
+            try? fileManager.createDirectory(at: signaturesDirectory,
+                                           withIntermediateDirectories: true,
                                            attributes: [FileAttributeKey.protectionKey: FileProtectionType.complete])
         }
-        
+
         return signaturesDirectory
     }
 }
@@ -312,16 +312,16 @@ import PDFKit
 import UIKit
 
 extension PDFGenerator {
-    
+
     // Add signature to the PDF document
     func addSignatureToPDF(pdfDocument: PDFDocument, signature: UIImage, at pageIndex: Int) -> Bool {
         guard let page = pdfDocument.page(at: pageIndex) else {
             return false
         }
-        
+
         // Get page bounds
         let pageBounds = page.bounds(for: .mediaBox)
-        
+
         // Create a signature annotation
         let signatureAnnotation = PDFAnnotation(
             bounds: CGRect(x: pageBounds.width * 0.1,
@@ -331,46 +331,46 @@ extension PDFGenerator {
             forType: .stamp,
             withProperties: nil
         )
-        
+
         // Create a scaled signature image
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: pageBounds.width * 0.4, height: pageBounds.height * 0.1))
         let scaledSignature = renderer.image { context in
             // Clear background
             UIColor.clear.setFill()
             context.fill(CGRect(x: 0, y: 0, width: pageBounds.width * 0.4, height: pageBounds.height * 0.1))
-            
+
             // Draw signature proportionally
             let signatureAspect = signature.size.width / signature.size.height
             let maxHeight = pageBounds.height * 0.1
             let targetWidth = maxHeight * signatureAspect
-            
+
             signature.draw(in: CGRect(x: 0, y: 0, width: targetWidth, height: maxHeight))
         }
-        
+
         // Set the signature image as the annotation's appearance
         signatureAnnotation.setValue(scaledSignature, forAnnotationKey: .appearance)
-        
+
         // Add the annotation to the page
         page.addAnnotation(signatureAnnotation)
-        
+
         return true
     }
-    
+
     // Add a timestamp to verify when the signature was made
     func addTimestampToPDF(pdfDocument: PDFDocument, date: Date, at pageIndex: Int) -> Bool {
         guard let page = pdfDocument.page(at: pageIndex) else {
             return false
         }
-        
+
         // Format the date
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .medium
         dateFormatter.timeStyle = .medium
         let dateString = "Signed on: \(dateFormatter.string(from: date))"
-        
+
         // Get page bounds
         let pageBounds = page.bounds(for: .mediaBox)
-        
+
         // Create a text annotation for the timestamp
         let timestampAnnotation = PDFAnnotation(
             bounds: CGRect(x: pageBounds.width * 0.1,
@@ -380,15 +380,15 @@ extension PDFGenerator {
             forType: .freeText,
             withProperties: nil
         )
-        
+
         // Set the timestamp text
         timestampAnnotation.contents = dateString
         timestampAnnotation.font = UIFont.systemFont(ofSize: 10)
         timestampAnnotation.color = UIColor.darkGray
-        
+
         // Add the annotation to the page
         page.addAnnotation(timestampAnnotation)
-        
+
         return true
     }
 }
@@ -402,7 +402,7 @@ sequenceDiagram
     participant A as App
     participant F as Form
     participant S as Storage
-    
+
     A->>C: Request Signature
     C->>A: Draw Signature
     A->>A: Validate Signature
@@ -487,4 +487,4 @@ IconInk employs multiple security measures to protect signatures:
 - Signature verification against ID document signatures
 - Support for stylus devices beyond Apple Pencil
 - Enhanced biometric binding (Touch ID/Face ID verification during signing)
-- Accessibility improvements for users with motor limitations 
+- Accessibility improvements for users with motor limitations

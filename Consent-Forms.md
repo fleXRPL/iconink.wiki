@@ -8,14 +8,14 @@ Consent forms are a critical component of the IconInk application, providing tat
 
 IconInk supports multiple types of consent forms to cover various services:
 
-| Form Type | Description | Key Elements |
-|-----------|-------------|--------------|
-| Tattoo Consent | Standard consent for tattoo services | Health warnings, aftercare instructions |
-| Piercing Consent | Standard consent for piercing services | Jewelry information, aftercare instructions |
-| Cover-up Consent | Specialized form for tattoo cover-up work | Original tattoo details, cover-up expectations |
-| Removal Consent | Consent for tattoo removal procedures | Procedure risks, expected outcomes |
-| Jewelry Consent | Specific form for jewelry changes/upgrades | Material specifications, sizing details |
-| Aftercare Instructions | Supplementary post-procedure care | Detailed care instructions, follow-up information |
+| Form Type              | Description                                | Key Elements                                      |
+| ---------------------- | ------------------------------------------ | ------------------------------------------------- |
+| Tattoo Consent         | Standard consent for tattoo services       | Health warnings, aftercare instructions           |
+| Piercing Consent       | Standard consent for piercing services     | Jewelry information, aftercare instructions       |
+| Cover-up Consent       | Specialized form for tattoo cover-up work  | Original tattoo details, cover-up expectations    |
+| Removal Consent        | Consent for tattoo removal procedures      | Procedure risks, expected outcomes                |
+| Jewelry Consent        | Specific form for jewelry changes/upgrades | Material specifications, sizing details           |
+| Aftercare Instructions | Supplementary post-procedure care          | Detailed care instructions, follow-up information |
 
 ## Form Generation Process
 
@@ -50,7 +50,7 @@ struct FormTemplate {
     let id: String
     let name: String
     let htmlTemplate: String
-    
+
     static let tattooConsent = FormTemplate(
         id: "tattoo-consent",
         name: "Tattoo Consent Form",
@@ -70,28 +70,28 @@ struct FormTemplate {
                     <!-- ID Image will be placed here -->
                 </div>
             </div>
-            
+
             <div class="client-info">
                 <p><strong>Name:</strong> {{CLIENT_NAME}}</p>
                 <p><strong>Date of Birth:</strong> {{CLIENT_DOB}}</p>
                 <p><strong>ID Number:</strong> {{CLIENT_ID_NUMBER}}</p>
                 <p><strong>Address:</strong> {{CLIENT_ADDRESS}}</p>
             </div>
-            
+
             <div class="consent-content">
                 <h2>Consent Agreement</h2>
-                
+
                 <p>I, {{CLIENT_NAME}}, hereby consent to receive a tattoo from the artists at this establishment.</p>
-                
+
                 <!-- Additional consent content -->
-                
+
                 <p>The tattoo I am requesting is: {{SERVICE_DESCRIPTION}}</p>
-                
+
                 <!-- Health questions and declarations -->
-                
+
                 <p>I acknowledge that I have been given the opportunity to ask questions about the procedure, and I have received satisfactory answers. I understand that tattoos are permanent and that there are risks associated with getting a tattoo.</p>
             </div>
-            
+
             <div class="signature-section">
                 <p><strong>Client Signature:</strong></p>
                 <div class="signature-box">
@@ -103,7 +103,7 @@ struct FormTemplate {
         </html>
         """
     )
-    
+
     // Other form templates...
 }
 ```
@@ -117,13 +117,13 @@ import PDFKit
 import UIKit
 
 class PDFGenerator {
-    
-    func generateConsentFormPDF(template: FormTemplate, 
-                              client: Client, 
+
+    func generateConsentFormPDF(template: FormTemplate,
+                              client: Client,
                               serviceDescription: String,
-                              idImage: UIImage, 
+                              idImage: UIImage,
                               signature: UIImage) -> Data? {
-        
+
         // 1. Substitute placeholders in the HTML template
         var htmlContent = template.htmlTemplate
         htmlContent = htmlContent.replacingOccurrences(of: "{{CLIENT_NAME}}", with: "\(client.firstName) \(client.lastName)")
@@ -132,55 +132,55 @@ class PDFGenerator {
         htmlContent = htmlContent.replacingOccurrences(of: "{{CLIENT_ADDRESS}}", with: formatAddress(client))
         htmlContent = htmlContent.replacingOccurrences(of: "{{SERVICE_DESCRIPTION}}", with: serviceDescription)
         htmlContent = htmlContent.replacingOccurrences(of: "{{CURRENT_DATE}}", with: formatDate(Date()))
-        
+
         // 2. Create a temporary HTML file
         let tempDirectoryURL = FileManager.default.temporaryDirectory
         let htmlURL = tempDirectoryURL.appendingPathComponent("tempForm.html")
-        
+
         do {
             try htmlContent.write(to: htmlURL, atomically: true, encoding: .utf8)
-            
+
             // 3. Convert HTML to PDF
             guard let pdfData = renderHTMLToPDF(htmlURL: htmlURL) else {
                 return nil
             }
-            
+
             // 4. Add ID image and signature to PDF
             return addImagesAndFinalizePDF(pdfData: pdfData, idImage: idImage, signature: signature)
-            
+
         } catch {
             print("Error generating PDF: \(error)")
             return nil
         }
     }
-    
+
     private func renderHTMLToPDF(htmlURL: URL) -> Data? {
         // Implementation of HTML to PDF conversion
         // ...
     }
-    
+
     private func addImagesAndFinalizePDF(pdfData: Data, idImage: UIImage, signature: UIImage) -> Data? {
         // Implementation to add images to PDF
         // ...
     }
-    
+
     // Helper methods for formatting
     private func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         return formatter.string(from: date)
     }
-    
+
     private func formatAddress(_ client: Client) -> String {
         var address = ""
         if let streetAddress = client.address {
             address += streetAddress
         }
-        
+
         if let city = client.city, let state = client.state, let zipCode = client.zipCode {
             address += "\n\(city), \(state) \(zipCode)"
         }
-        
+
         return address
     }
 }
@@ -199,27 +199,27 @@ struct SignatureView: View {
     @State private var signatureImage: UIImage?
     @Binding var isPresented: Bool
     var onSave: (UIImage) -> Void
-    
+
     var body: some View {
         NavigationView {
             VStack {
                 Text("Please sign below")
                     .font(.headline)
                     .padding()
-                
+
                 SignatureCanvas(canvasView: $canvasView)
                     .frame(maxHeight: 300)
                     .border(Color.gray, width: 1)
                     .padding()
-                
+
                 HStack {
                     Button("Clear") {
                         canvasView.drawing = PKDrawing()
                     }
                     .buttonStyle(.bordered)
-                    
+
                     Spacer()
-                    
+
                     Button("Save") {
                         if let signatureImage = canvasView.drawing.image(from: canvasView.bounds, scale: UIScreen.main.scale) {
                             onSave(signatureImage)
@@ -245,14 +245,14 @@ struct SignatureView: View {
 
 struct SignatureCanvas: UIViewRepresentable {
     @Binding var canvasView: PKCanvasView
-    
+
     func makeUIView(context: Context) -> PKCanvasView {
         canvasView.tool = PKInkingTool(.pen, color: .black, width: 3)
         canvasView.drawingPolicy = .anyInput
         canvasView.backgroundColor = .clear
         return canvasView
     }
-    
+
     func updateUIView(_ uiView: PKCanvasView, context: Context) {
         // No updates needed
     }
@@ -278,36 +278,36 @@ Consent forms are stored in a dedicated directory structure:
 ```swift
 class ConsentFormStorage {
     private let fileManager = FileManager.default
-    
+
     func saveConsentForm(_ pdfData: Data, formId: UUID, clientId: UUID) -> URL? {
         // Create directory structure if needed
         let formsDirectory = getFormsDirectory()
         let clientDirectory = formsDirectory.appendingPathComponent(clientId.uuidString)
-        
+
         do {
             if !fileManager.fileExists(atPath: clientDirectory.path) {
-                try fileManager.createDirectory(at: clientDirectory, 
-                                             withIntermediateDirectories: true, 
+                try fileManager.createDirectory(at: clientDirectory,
+                                             withIntermediateDirectories: true,
                                              attributes: [FileAttributeKey.protectionKey: FileProtectionType.complete])
             }
-            
+
             // Save PDF file
             let pdfURL = clientDirectory.appendingPathComponent("\(formId.uuidString).pdf")
             try pdfData.write(to: pdfURL, options: .completeFileProtection)
-            
+
             return pdfURL
         } catch {
             print("Error saving consent form: \(error)")
             return nil
         }
     }
-    
+
     func getConsentForm(formId: UUID, clientId: UUID) -> Data? {
         let formsDirectory = getFormsDirectory()
         let pdfURL = formsDirectory
             .appendingPathComponent(clientId.uuidString)
             .appendingPathComponent("\(formId.uuidString).pdf")
-        
+
         do {
             return try Data(contentsOf: pdfURL)
         } catch {
@@ -315,17 +315,17 @@ class ConsentFormStorage {
             return nil
         }
     }
-    
+
     private func getFormsDirectory() -> URL {
         let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
         let formsDirectory = documentsDirectory.appendingPathComponent("consent_forms")
-        
+
         if !fileManager.fileExists(atPath: formsDirectory.path) {
-            try? fileManager.createDirectory(at: formsDirectory, 
-                                          withIntermediateDirectories: true, 
+            try? fileManager.createDirectory(at: formsDirectory,
+                                          withIntermediateDirectories: true,
                                           attributes: [FileAttributeKey.protectionKey: FileProtectionType.complete])
         }
-        
+
         return formsDirectory
     }
 }
@@ -391,4 +391,4 @@ Shop administrators can customize consent forms with:
 
 - No cloud synchronization (by design for privacy)
 - Limited template customization in MVP
-- PDF editing not supported after generation 
+- PDF editing not supported after generation

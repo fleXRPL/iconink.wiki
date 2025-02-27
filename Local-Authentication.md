@@ -46,22 +46,22 @@ class AuthenticationService {
         case passcodeNotSet
         case unknown
     }
-    
+
     enum BiometricType {
         case none
         case touchID
         case faceID
     }
-    
+
     // Check which biometric type is available
     func getBiometricType() -> BiometricType {
         let context = LAContext()
         var error: NSError?
-        
+
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
             return .none
         }
-        
+
         if #available(iOS 11.0, *) {
             switch context.biometryType {
             case .none:
@@ -77,14 +77,14 @@ class AuthenticationService {
             return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) ? .touchID : .none
         }
     }
-    
+
     // Authenticate the user
     func authenticateUser() -> AnyPublisher<Bool, AuthenticationError> {
         return Future<Bool, AuthenticationError> { promise in
             let context = LAContext()
             var error: NSError?
             let canEvaluate = context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
-            
+
             if let error = error {
                 switch error.code {
                 case LAError.biometryNotAvailable.rawValue:
@@ -98,14 +98,14 @@ class AuthenticationService {
                     return
                 }
             }
-            
+
             guard canEvaluate else {
                 promise(.failure(.unknown))
                 return
             }
-            
+
             let reason = "Authenticate to access IconInk"
-            
+
             context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in
                 DispatchQueue.main.async {
                     if success {
@@ -142,12 +142,12 @@ import LocalAuthentication
 struct AuthenticationView: View {
     @StateObject private var viewModel = AuthenticationViewModel()
     @Environment(\.scenePhase) private var scenePhase
-    
+
     var body: some View {
         ZStack {
             Color(UIColor.systemBackground)
                 .ignoresSafeArea()
-            
+
             VStack(spacing: 20) {
                 Image(systemName: "lock.shield")
                     .resizable()
@@ -155,15 +155,15 @@ struct AuthenticationView: View {
                     .frame(width: 100, height: 100)
                     .foregroundColor(.accentColor)
                     .padding(.bottom, 20)
-                
+
                 Text("IconInk")
                     .font(.largeTitle)
                     .bold()
-                
+
                 Text("Secure Authentication Required")
                     .font(.headline)
                     .padding(.bottom, 30)
-                
+
                 Button(action: {
                     viewModel.authenticate()
                 }) {
@@ -175,14 +175,14 @@ struct AuthenticationView: View {
                         .cornerRadius(10)
                 }
                 .padding(.bottom, 10)
-                
+
                 if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage)
                         .foregroundColor(.red)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                 }
-                
+
                 if viewModel.isAuthenticating {
                     ProgressView()
                         .padding()
@@ -204,12 +204,12 @@ struct AuthenticationView: View {
 
 class AuthenticationViewModel: ObservableObject {
     private let authService = AuthenticationService()
-    
+
     @Published var isAuthenticating = false
     @Published var isAuthenticated = false
     @Published var biometricType: AuthenticationService.BiometricType = .none
     @Published var errorMessage: String?
-    
+
     var authButtonLabel: String {
         switch biometricType {
         case .touchID:
@@ -220,7 +220,7 @@ class AuthenticationViewModel: ObservableObject {
             return "Authenticate with Passcode"
         }
     }
-    
+
     var authButtonIcon: String {
         switch biometricType {
         case .touchID:
@@ -231,23 +231,23 @@ class AuthenticationViewModel: ObservableObject {
             return "key"
         }
     }
-    
+
     func checkBiometricType() {
         biometricType = authService.getBiometricType()
     }
-    
+
     func authenticate() {
         guard !isAuthenticating else { return }
-        
+
         isAuthenticating = true
         errorMessage = nil
-        
+
         _ = authService.authenticateUser()
             .receive(on: DispatchQueue.main)
             .sink(receiveCompletion: { [weak self] completion in
                 guard let self = self else { return }
                 self.isAuthenticating = false
-                
+
                 switch completion {
                 case .finished:
                     break
@@ -270,7 +270,7 @@ class AuthenticationViewModel: ObservableObject {
             }, receiveValue: { [weak self] success in
                 guard let self = self else { return }
                 self.isAuthenticated = success
-                
+
                 if success {
                     // Notify the app that authentication was successful
                     NotificationCenter.default.post(name: NSNotification.Name("AuthenticationSuccessful"), object: nil)
@@ -291,7 +291,7 @@ import SwiftUI
 struct IconInkApp: App {
     @StateObject private var authState = AuthenticationState()
     @Environment(\.scenePhase) private var scenePhase
-    
+
     var body: some Scene {
         WindowGroup {
             if authState.isAuthenticated {
@@ -325,29 +325,29 @@ struct IconInkApp: App {
 class AuthenticationState: ObservableObject {
     @Published var isAuthenticated = false
     @Published var lockOnBackground = true
-    
+
     // UserDefaults for app settings
     private let defaults = UserDefaults.standard
-    
+
     init() {
         // Get lockOnBackground setting from UserDefaults
         self.lockOnBackground = defaults.bool(forKey: "lockOnBackground")
-        
+
         // Default to true if not set
         if !defaults.contains(key: "lockOnBackground") {
             self.lockOnBackground = true
             defaults.set(true, forKey: "lockOnBackground")
         }
     }
-    
+
     func authenticate() {
         self.isAuthenticated = true
     }
-    
+
     func lockApp() {
         self.isAuthenticated = false
     }
-    
+
     func setLockOnBackground(_ shouldLock: Bool) {
         self.lockOnBackground = shouldLock
         defaults.set(shouldLock, forKey: "lockOnBackground")
@@ -372,7 +372,7 @@ import SwiftUI
 struct SecuritySettingsView: View {
     @EnvironmentObject var authState: AuthenticationState
     @StateObject private var viewModel = SecuritySettingsViewModel()
-    
+
     var body: some View {
         List {
             Section(header: Text("App Security")) {
@@ -380,21 +380,21 @@ struct SecuritySettingsView: View {
                     .onChange(of: authState.lockOnBackground) { newValue in
                         authState.setLockOnBackground(newValue)
                     }
-                
+
                 Button(action: {
                     viewModel.lockNow()
                 }) {
                     Text("Lock Now")
                 }
-                
+
                 NavigationLink(destination: AuthenticationTimeoutView()) {
                     Text("Authentication Timeout")
                 }
             }
-            
-            Section(header: Text("Biometric Authentication"), 
+
+            Section(header: Text("Biometric Authentication"),
                     footer: Text("Your biometric data is stored securely by iOS and is never accessible to the application.")) {
-                
+
                 HStack {
                     Text("Current Authentication Method")
                     Spacer()
@@ -402,10 +402,10 @@ struct SecuritySettingsView: View {
                         .foregroundColor(.secondary)
                 }
             }
-            
-            Section(header: Text("Data Security"), 
+
+            Section(header: Text("Data Security"),
                     footer: Text("IconInk uses the highest level of data protection provided by iOS to keep your data secure.")) {
-                
+
                 NavigationLink(destination: DataSecurityInfoView()) {
                     Text("About Data Security")
                 }
@@ -421,7 +421,7 @@ struct SecuritySettingsView: View {
 class SecuritySettingsViewModel: ObservableObject {
     private let authService = AuthenticationService()
     @Published var biometricType: AuthenticationService.BiometricType = .none
-    
+
     var biometricTypeLabel: String {
         switch biometricType {
         case .touchID:
@@ -432,11 +432,11 @@ class SecuritySettingsViewModel: ObservableObject {
             return "Device Passcode"
         }
     }
-    
+
     func updateBiometricType() {
         biometricType = authService.getBiometricType()
     }
-    
+
     func lockNow() {
         NotificationCenter.default.post(name: NSNotification.Name("LockAppManually"), object: nil)
     }
@@ -453,7 +453,7 @@ import Combine
 
 struct AuthenticationTimeoutView: View {
     @AppStorage("authTimeoutMinutes") private var timeoutMinutes = 5
-    
+
     let timeoutOptions = [
         (label: "1 minute", value: 1),
         (label: "5 minutes", value: 5),
@@ -462,12 +462,12 @@ struct AuthenticationTimeoutView: View {
         (label: "1 hour", value: 60),
         (label: "Never", value: 0)
     ]
-    
+
     var body: some View {
         List {
-            Section(header: Text("Auto-Lock After"), 
+            Section(header: Text("Auto-Lock After"),
                     footer: Text("The app will automatically lock after the selected period of inactivity.")) {
-                
+
                 ForEach(timeoutOptions, id: \.value) { option in
                     Button(action: {
                         timeoutMinutes = option.value
@@ -491,45 +491,45 @@ struct AuthenticationTimeoutView: View {
 
 class InactivityManager {
     static let shared = InactivityManager()
-    
+
     private var inactivityTimer: Timer?
     private var timeoutMinutes: Int {
         UserDefaults.standard.integer(forKey: "authTimeoutMinutes")
     }
-    
+
     private init() {
         // Setup observation of app state
-        NotificationCenter.default.addObserver(self, 
-                                               selector: #selector(appDidBecomeActive), 
-                                               name: UIApplication.didBecomeActiveNotification, 
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(appDidBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification,
                                                object: nil)
-        
-        NotificationCenter.default.addObserver(self, 
-                                               selector: #selector(userDidInteract), 
-                                               name: NSNotification.Name("UserDidInteract"), 
+
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(userDidInteract),
+                                               name: NSNotification.Name("UserDidInteract"),
                                                object: nil)
     }
-    
+
     func startMonitoring() {
         resetTimer()
     }
-    
+
     @objc private func appDidBecomeActive() {
         resetTimer()
     }
-    
+
     @objc private func userDidInteract() {
         resetTimer()
     }
-    
+
     private func resetTimer() {
         // If timeout is set to 0 (never), don't start the timer
         guard timeoutMinutes > 0 else {
             return
         }
-        
+
         inactivityTimer?.invalidate()
-        
+
         inactivityTimer = Timer.scheduledTimer(
             timeInterval: TimeInterval(timeoutMinutes * 60),
             target: self,
@@ -538,7 +538,7 @@ class InactivityManager {
             repeats: false
         )
     }
-    
+
     @objc private func timeoutReached() {
         // Post notification to lock the app
         NotificationCenter.default.post(name: NSNotification.Name("LockAppDueToInactivity"), object: nil)
@@ -551,19 +551,19 @@ extension UIApplication {
         // Swizzle the sendEvent method to track user interaction
         let originalSelector = #selector(UIApplication.sendEvent(_:))
         let swizzledSelector = #selector(UIApplication.swizzledSendEvent(_:))
-        
+
         guard let originalMethod = class_getInstanceMethod(UIApplication.self, originalSelector),
               let swizzledMethod = class_getInstanceMethod(UIApplication.self, swizzledSelector) else {
             return
         }
-        
+
         method_exchangeImplementations(originalMethod, swizzledMethod)
     }
-    
+
     @objc func swizzledSendEvent(_ event: UIEvent) {
         // Call original implementation
         self.swizzledSendEvent(event)
-        
+
         // If it's a touch event, notify about user interaction
         if event.type == .touches {
             NotificationCenter.default.post(name: NSNotification.Name("UserDidInteract"), object: nil)
@@ -642,4 +642,4 @@ To implement local authentication, the app requires:
 
 - **Per-feature authentication**: Optional extra authentication for sensitive operations
 - **Audit logging**: Record authentication attempts for security monitoring
-- **Authentication strength settings**: Allow configuring stricter authentication for high-security environments 
+- **Authentication strength settings**: Allow configuring stricter authentication for high-security environments

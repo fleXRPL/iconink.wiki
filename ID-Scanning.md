@@ -62,20 +62,20 @@ IconInk uses VisionKit's `VNDocumentCameraViewController` for the document scann
 import VisionKit
 
 class IDScannerViewController: UIViewController, VNDocumentCameraViewControllerDelegate {
-    
+
     func scanID() {
         let documentCameraViewController = VNDocumentCameraViewController()
         documentCameraViewController.delegate = self
         present(documentCameraViewController, animated: true)
     }
-    
+
     func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
         // Process the scanned document
         let image = scan.imageOfPage(at: 0)
         processIDImage(image)
         controller.dismiss(animated: true)
     }
-    
+
     // Other delegate methods...
 }
 ```
@@ -89,11 +89,11 @@ import Vision
 
 func processIDImage(_ image: UIImage) {
     guard let cgImage = image.cgImage else { return }
-    
+
     let requestHandler = VNImageRequestHandler(cgImage: cgImage, options: [:])
     let request = VNRecognizeTextRequest(completionHandler: recognizeTextHandler)
     request.recognitionLevel = .accurate
-    
+
     do {
         try requestHandler.perform([request])
     } catch {
@@ -103,11 +103,11 @@ func processIDImage(_ image: UIImage) {
 
 func recognizeTextHandler(request: VNRequest, error: Error?) {
     guard let observations = request.results as? [VNRecognizedTextObservation] else { return }
-    
+
     let recognizedStrings = observations.compactMap { observation in
         observation.topCandidates(1).first?.string
     }
-    
+
     // Process recognized text to extract ID information
     extractIDInformation(from: recognizedStrings)
 }
@@ -120,7 +120,7 @@ Once text is recognized, pattern matching and NLP techniques extract the relevan
 ```swift
 func extractIDInformation(from textLines: [String]) {
     var idInfo = IDInformation()
-    
+
     for line in textLines {
         // Name extraction (typically follows "NAME:" or is in a specific format)
         if line.contains("NAME:") || isNameFormat(line) {
@@ -128,28 +128,28 @@ func extractIDInformation(from textLines: [String]) {
             idInfo.firstName = name.firstName
             idInfo.lastName = name.lastName
         }
-        
+
         // DOB extraction (looks for date patterns)
         if line.contains("DOB:") || line.contains("DATE OF BIRTH:") || isDateFormat(line) {
             idInfo.dateOfBirth = extractDate(from: line)
         }
-        
+
         // ID Number extraction
         if line.contains("ID:") || line.contains("DL:") || isIDNumberFormat(line) {
             idInfo.idNumber = extractIDNumber(from: line)
         }
-        
+
         // Address extraction
         if line.contains("ADDRESS:") || isAddressFormat(line) {
             idInfo.address = extractAddress(from: line)
         }
-        
+
         // Expiration date extraction
         if line.contains("EXP:") || line.contains("EXPIRES:") {
             idInfo.expirationDate = extractDate(from: line)
         }
     }
-    
+
     // Process the extracted information
     validateAndSaveIDInformation(idInfo)
 }
@@ -196,4 +196,4 @@ The ID scanning experience follows this flow:
 - Support for international ID formats
 - Enhanced validation using more security features
 - Barcode/QR code scanning for compatible IDs
-- ML improvements for increased accuracy 
+- ML improvements for increased accuracy
