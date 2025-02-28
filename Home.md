@@ -1,5 +1,9 @@
 # IconInk
 
+<p align="center">
+  <img src="https://github.com/fleXRPL/iconink/blob/main/iconink/Assets.xcassets/IconInk_nobg.png" alt="IconInk Logo" width="400" />
+</p>
+
 IconInk is a native iOS application designed for tattoo and piercing shops to streamline client identification and consent form processes. The application offers a seamless experience for scanning state identification documents, extracting relevant client information, and presenting customizable consent forms for digital signatures.
 
 ## Overview
