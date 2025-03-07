@@ -166,5 +166,5 @@ IconInk is designed to be a privacy-first application that gives you complete co
 
 ---
 
-**Last Updated**: June 15, 2023  
+**Last Updated**: March 6, 2025  
 **Version**: 1.0
