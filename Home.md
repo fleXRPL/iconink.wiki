@@ -25,6 +25,7 @@ Tattoo and piercing shops must maintain proper documentation for legal complianc
 - [Project Description](./Project-Description)
 - [Project Goals](./Project-Goals)
 - [Project Plan](./Project-Plan)
+- [Proect Go‐to‐Market-Strategy](./Go‐to‐Market-Strategy)
 
 ### Technical Documentation
 
