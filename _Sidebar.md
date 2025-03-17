@@ -6,6 +6,7 @@
 - [Project Description](./Project-Description)
 - [Project Goals](./Project-Goals)
 - [Project Plan](./Project-Plan)
+- [Project Go-to-Market Strategy](./Go‐to‐Market-Strategy)
 
 ## Technical Documentation
 
