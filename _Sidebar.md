@@ -7,6 +7,7 @@
 - [Project Goals](./Project-Goals)
 - [Project Plan](./Project-Plan)
 - [Project Go-to-Market Strategy](./Go‐to‐Market-Strategy)
+- [Project MVP Definition](./Project-MVP-Definition)
 
 ## Technical Documentation
 
